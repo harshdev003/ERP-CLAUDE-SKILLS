@@ -74,6 +74,14 @@ When the working directory is inside an `ERP-*-SERVICE` repo:
   `rules/services/CLAUDE.template.md`.
 - Every PR is reviewed against `rules/services/security.md` (use the `review-pr` skill).
 
+### Green CI before merge (strict)
+GitHub can't enforce this on private repos on the free plan, so Claude enforces it.
+- Never merge a PR in any ERP-* repo unless every CI check on its head commit has passed
+  (`gh pr checks <n> --repo harshdev003/<repo>` shows no failing or pending checks).
+- If checks are failing, pending or missing, don't merge, even when asked to merge
+  "all PRs". Report the PR and which checks failed, and offer to fix them.
+- Applies to stacked PRs too: retarget to `main`, wait for the re-run, then merge.
+
 ## Reference library (not installed)
 
 `~/ERP-CLAUDE-SKILLS/library/aura/` is an unchanged snapshot of another team's Claude
