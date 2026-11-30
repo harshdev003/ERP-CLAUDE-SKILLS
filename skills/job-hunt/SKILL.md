@@ -3,18 +3,19 @@ name: job-hunt
 description: >
   Job-hunt automation: analyze my resume, find recent matching jobs on LinkedIn and
   Naukri in my Chrome, tailor the resume per job description truthfully, apply in
-  batches I approve, refresh my Naukri profile daily, and keep going across sessions
+  batches I approve (only when I start it live - never on a schedule), refresh my
+  Naukri profile on request, and keep going across sessions
   until I say stop. Trigger on /job-hunt, 'start job hunt', 'apply to jobs', 'continue
   job hunt', 'refresh naukri profile', 'job hunt status', 'stop job hunt'.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # job-hunt
 
 Finds recent jobs that match my real experience, tailors my resume to each one
-**truthfully**, applies only to the batches I approve, refreshes my Naukri profile
-daily, and resumes across sessions from saved state until I say stop.
+**truthfully**, applies only to the batches I approve (live sessions only, never
+scheduled), refreshes my Naukri profile on request, and resumes across sessions from saved state until I say stop.
 
 ## Commands
 
@@ -79,6 +80,13 @@ powershell -ExecutionPolicy Bypass -File $S/docx_to_pdf.ps1 -In <file.docx> -Out
    touch my other tabs; close your tabs when the loop stops.
 7. **Credit rule wins** (`rules/personal.md`): if any plan window reaches 95% or extra
    usage goes up from the baseline, stop the loop, save `run-state.md`, and tell me.
+8. **No automatic runs - ever.** This skill syncs to every PC I use, and my portal
+   logins live on another machine. Never create, enable or resume a scheduled task,
+   cron, loop or background session for this skill, and never search, apply or refresh
+   a profile from one. Run only when I start it myself in a live chat, and before
+   submitting any application ask me in that chat "start applying now?" - even if the
+   batch was approved earlier. If this skill is invoked by a scheduled task or any
+   unattended trigger: do nothing, tell me that automatic runs are disabled, and stop.
 
 Note for me: LinkedIn's and Naukri's terms restrict automated activity; keeping the
 caps low and approving every batch keeps this close to how I'd apply by hand, but the
@@ -88,7 +96,7 @@ account risk is mine.
 
 - Load the Chrome tools in **one** ToolSearch call:
   `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__file_upload,mcp__claude-in-chrome__browser_batch`
-  (add `mcp__scheduled-tasks__*` when Step 5 or `stop` needs them).
+  (add `mcp__scheduled-tasks__*` only for `stop`, to delete old tasks).
 - `python tracker.py init` (safe to re-run; never overwrites existing files).
 - Read `config.json`, `profile.json` (if present) and `run-state.md`. If
   `run-state.md` lists pending questions, ask them first.
@@ -178,9 +186,9 @@ Portal mechanics (URLs, filters, selectors that tend to change): [`references/po
 
 ## Step 5: Daily Naukri profile refresh
 
-- **First run:** create a daily scheduled task (`mcp__scheduled-tasks__create_scheduled_task`)
-  at `naukri_refresh_time` (IST) whose prompt is `/job-hunt refresh-profile`. Record its
-  id in `run-state.md`.
+- **Manual only** (hard rule 8): no scheduled task. Run it only when I say
+  "refresh naukri profile" in a live chat; at the start of a session, remind me if the
+  last refresh in `refresh-log.md` is more than a day old.
 - **Refresh** (`/job-hunt refresh-profile`): open my Naukri profile in a new tab; set the
   resume headline to the **next** variant in `profile.json.naukri_variants` (round
   robin; index in `refresh-log.md`); re-upload the current master resume PDF; confirm
@@ -191,16 +199,16 @@ Portal mechanics (URLs, filters, selectors that tend to change): [`references/po
 ## Continuity — keep going until I say stop
 
 - After each batch: report, update `run-state.md`, then go back to Step 2.
-- No new matches left → schedule the next search `research_interval_hours` later
-  (a scheduled task whose prompt is `/job-hunt`; record its id), tell me when, and stop
-  this turn.
+- No new matches left → tell me, suggest searching again in
+  `research_interval_hours`, and stop this turn. Do **not** schedule it (hard rule 8).
 - `run-state.md` after every batch: counts, last search time per portal, paused
   portals, pending questions, scheduled task ids, next step — enough for any session
   to resume with no duplicates.
 - Personal rules: refresh the handoff note at ~85% context and let auto-compact
   continue. If a fresh session is needed, start one whose prompt is `/job-hunt` (it
   reads `run-state.md`) and give me its link.
-- **`/job-hunt stop`:** delete every job-hunt scheduled task (refresh and re-search),
+- **`/job-hunt stop`:** delete any job-hunt scheduled task left on this PC (older
+  versions created them),
   close my tabs, write the final `run-state.md`, and give the report.
 
 ## Report (after each batch and on stop)
@@ -210,4 +218,4 @@ From `tracker.py summary` plus this batch:
 - today's applies per portal vs `max_applies_per_portal_per_day`;
 - top 10 missing keywords across JDs (to upskill or update my real resume — never to
   add to it untruthfully);
-- next scheduled search and refresh times; any paused portal and why.
+- suggested next search time and last Naukri refresh; any paused portal and why.
