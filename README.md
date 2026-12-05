@@ -53,6 +53,7 @@ bash ~/ERP-CLAUDE-SKILLS/scripts/publish.sh "Describe the change"
 | `guide-me` | Walk through everything waiting on you, one step at a time |
 | `senior-frontend` | React/Next.js frontend patterns, scaffolding and bundle analysis |
 | `job-hunt` | Find recent matching jobs on LinkedIn and Naukri, tailor the resume truthfully, apply in approved batches, Naukri refresh on request; manual runs only, no scheduled tasks; data stays in `~/job-hunt/`, never in Git |
+| `token-budget` | Split the weekly usage limit into a daily and hourly budget, check pace, and guard long tasks so one 5-hour window never eats the week |
 
 ## Agents
 
